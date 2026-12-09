@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KalbasovChat</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#14161b;--panel:#1d2027;--panel2:#272b35;--field:#12141a;--line:#363c49;--tx:#e8eaef;--mute:#9aa3b2;--acc:#e8b65a;--accTx:#1b1507}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.6rem;margin:8px 0 2px;letter-spacing:.2px}
+.sub{color:var(--mute);margin:0 0 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h2{font-size:1.05rem;margin:0 0 4px}
+.hint{color:var(--mute);font-size:.88rem;margin:0 0 10px}
+textarea{width:100%;min-height:150px;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical;background:var(--field);color:var(--tx)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+button,.btn{background:var(--acc);color:var(--accTx);border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
+button.alt,.btn.alt{background:var(--panel2);color:var(--tx);border:1px solid var(--line);font-weight:500}
+:focus-visible{outline:3px solid #f3d08e;outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.btn:focus-within{outline:3px solid #f3d08e;outline-offset:2px}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.chip{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;color:var(--tx);font-weight:400}
+.chip[aria-pressed=true],.sheetbtn[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.chip .s{font-size:1.45rem;line-height:1.25;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip small{color:var(--mute);font-family:system-ui;font-size:.75rem}
+.sheets{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-bottom:16px}
+.sheetbtn{padding:8px;background:var(--field);border:1px solid var(--line);color:var(--tx);border-radius:10px;font-weight:500;font-size:.85rem;display:flex;flex-direction:column;gap:6px;align-items:center}
+.sheetbtn canvas{width:100%;height:auto;border-radius:3px;display:block}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 18px}
+.f{display:flex;flex-direction:column;gap:5px;font-size:.9rem;color:var(--mute)}
+.f>span b{color:var(--tx);font-weight:600}
+.sws{display:flex;gap:8px;align-items:center}
+.sw{width:32px;height:32px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+input[type=color]{width:38px;height:32px;border:1px solid var(--line);border-radius:8px;padding:1px;background:var(--field)}
+input[type=range]{accent-color:var(--acc);width:100%}
+input[type=number],select{padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--field);color:var(--tx);width:100%}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--tx)}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;margin-bottom:12px}
+#status,#sinfo{color:var(--mute);min-height:1.4em;font-size:.92rem}
+#sinfo i{display:inline-block;width:.9em;height:.9em;border-radius:50%;vertical-align:-1px;border:1px solid #fff6}
+.hgrid{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:18px;align-items:start}
+@media(max-width:640px){.hgrid{grid-template-columns:1fr}}
+#hedit{width:100%;height:auto;display:block;border-radius:4px;touch-action:none;cursor:grab;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+#pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+#pages figure{margin:0}
+#pages canvas{width:100%;height:auto;display:block;border-radius:3px;box-shadow:0 4px 18px rgba(0,0,0,.55);background:#fff}
+#pages figcaption{font-size:.85rem;color:var(--mute);margin-top:6px}
+@media print{body{background:#fff}main>*:not(#sheets){display:none}#sheets{border:0;padding:0;background:#fff}#sheets h2,#sheets .row{display:none}#pages{display:block}#pages figure{page-break-after:always}#pages canvas{box-shadow:none;width:100%}#pages figcaption{display:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>KalbasovChat</h1>
+<p class="sub">Сфотографируй текст или вставь его, выбери почерк и лист — получишь страницы, будто написанные от руки.</p>
+
+<section class="card">
+<h2>1. Текст</h2>
+<div class="row">
+<label class="btn">Сфотографировать или выбрать фото<input id="photo" type="file" accept="image/*"></label>
+<label class="f chk"><input id="join" type="checkbox" checked>Склеивать строки в абзацы</label>
+</div>
+<div id="status" role="status" aria-live="polite"></div>
+<textarea id="text" aria-label="Текст для переноса">Привет! Вставь сюда свой текст или сфотографируй страницу из книги. Распознанный текст можно поправить перед тем, как он ляжет на лист.
+
+Новый абзац начнётся с красной строки.</textarea>
+</section>
+
+<section class="card">
+<h2>2. Почерк</h2>
+<p class="hint">Нажми на тот, что нравится.</p>
+<div class="fonts" id="fonts"></div>
+<div class="row" style="margin-top:12px">
+<label class="btn alt">+ Свой шрифт (.ttf)<input id="ttf" type="file" accept=".ttf,.otf,.woff,.woff2"></label>
+</div>
+<details open style="margin-top:6px">
+<summary>Подстроить под мой почерк по фото</summary>
+<p class="hint">Сфотографируй пару строк, написанных от руки на светлой бумаге. Я определю цвет ручки и наклон букв и применю их к выбранному шрифту. Сами формы букв не копируются.</p>
+<div class="row">
+<label class="btn alt">Загрузить фото почерка<input id="sample" type="file" accept="image/*"></label>
+<button id="sreset" class="alt" type="button">Сбросить</button>
+</div>
+<div id="sinfo" role="status" aria-live="polite"></div>
+</details>
+</section>
+
+<section class="card">
+<h2>3. Лист</h2>
+<p class="hint">Вид листа</p>
+<div class="sheets" id="sheetsel"></div>
+<div class="set">
+<label class="f"><span>Формат</span><select data-k="fmt" id="fmt"></select></label>
+<div class="f" id="custom" hidden><span>Свой размер, мм (ширина × высота)</span>
+<div class="row" style="margin:0"><input type="number" min="50" max="600" data-k="cw" aria-label="Ширина"><input type="number" min="50" max="600" data-k="ch" aria-label="Высота"></div></div>
+<div class="f"><span>Цвет чернил</span>
+<div class="sws">
+<button class="sw" type="button" data-ink="#1b3a8f" style="background:#1b3a8f" aria-label="Синий"></button>
+<button class="sw" type="button" data-ink="#1a1a1f" style="background:#1a1a1f" aria-label="Чёрный"></button>
+<button class="sw" type="button" data-ink="#5b2a86" style="background:#5b2a86" aria-label="Фиолетовый"></button>
+<button class="sw" type="button" data-ink="#1f6b3a" style="background:#1f6b3a" aria-label="Зелёный"></button>
+<input type="color" data-k="ink" aria-label="Свой цвет">
+</div></div>
+<label class="f"><span>Размер букв: <b data-out="size"></b>%</span><input type="range" min="70" max="160" data-k="size"></label>
+<label class="f"><span>Живость почерка: <b data-out="jit"></b></span><input type="range" min="0" max="100" data-k="jit"></label>
+</div>
+<details>
+<summary>Дополнительно</summary>
+<div class="set">
+<label class="f"><span>Шаг строки (клетки): <b data-out="pitch"></b> мм</span><input type="range" min="4" max="12" step="0.5" data-k="pitch"></label>
+<label class="f"><span>Наклон: <b data-out="slant"></b>°</span><input type="range" min="-10" max="25" data-k="slant"></label>
+<label class="f"><span>Нажим (толщина): <b data-out="press"></b></span><input type="range" min="0" max="10" data-k="press"></label>
+<label class="f chk"><input type="checkbox" data-k="indent">Красная строка</label>
+<label class="f chk"><input type="checkbox" data-k="perChar">Каждая буква чуть иначе</label>
+<label class="f chk"><input type="checkbox" data-k="shade">Тень у переплёта</label>
+<label class="f chk"><input type="checkbox" data-k="mirror">Зеркально на чётных листах</label>
+<label class="f"><span>Поле у переплёта, мм</span><input type="number" min="2" max="60" data-k="inner"></label>
+<label class="f"><span>Поле с другой стороны, мм</span><input type="number" min="2" max="60" data-k="outer"></label>
+<label class="f"><span>Поле сверху, мм</span><input type="number" min="2" max="60" data-k="top"></label>
+<label class="f"><span>Поле снизу, мм</span><input type="number" min="2" max="60" data-k="bottom"></label>
+</div>
+</details>
+</section>
+
+<section class="card">
+<h2>4. Отверстия</h2>
+<p class="hint">Перетаскивай отверстия пальцем или мышкой. Показан лист с переплётом слева.</p>
+<div class="hgrid">
+<canvas id="hedit" aria-label="Редактор отверстий"></canvas>
+<div>
+<label class="f chk" style="margin-bottom:12px"><input type="checkbox" data-k="drawHoles">Рисовать отверстия на листах</label>
+<label class="f"><span>Размер выбранного: <b id="hdv">—</b> мм</span><input id="hd" type="range" min="1" max="14" step="0.5" value="6" disabled></label>
+<div class="row" style="margin-top:12px">
+<button id="hadd" class="alt" type="button">Добавить</button>
+<button id="hdel" class="alt" type="button">Удалить выбранное</button>
+</div>
+<div class="row">
+<button id="hsame" class="alt" type="button">Размер выбранного — всем</button>
+<button id="hx" class="alt" type="button">Выровнять по краю</button>
+<button id="heven" class="alt" type="button">Ровно по вертикали</button>
+<button id="hreset" class="alt" type="button">Как в образце</button>
+</div>
+<div id="hinfo" class="hint"></div>
+</div>
+</div>
+</section>
+
+<section class="card" id="sheets">
+<h2>5. Готовые листы</h2>
+<div class="row">
+<button id="pdf" type="button">Скачать PDF</button>
+<button id="png" class="alt" type="button">Скачать PNG</button>
+<button id="print" class="alt" type="button">Печать</button>
+<button id="reroll" class="alt" type="button">Переписать по-другому</button>
+</div>
+<div id="pages"></div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const FORMATS = {
+  A4: [210, 297, "A4 (210×297)"], A5: [148, 210, "A5 (148×210)"], A6: [105, 148, "A6 (105×148)"],
+  B5: [176, 250, "B5 (176×250)"], B6: [125, 176, "B6 (125×176)"], LT: [216, 279, "Letter (216×279)"],
+  NB: [165, 205, "Школьная тетрадь (165×205)"], custom: [0, 0, "Свой размер…"]
+};
+const SHEETS = {
+  spiral: { name: "Спираль, клетка", kind: "grid", paper: "#ffffff", line: "rgba(52,92,185,.55)", pitch: 5, size: 125, inner: 12, outer: 6, holes: "spiral" },
+  school: { name: "Школьная, клетка", kind: "grid", paper: "#fbfdfc", line: "rgba(55,165,180,.5)", red: "#d9805f", pitch: 5, size: 125, inner: 6, outer: 16, holes: "none" },
+  ring: { name: "Кольца, клетка", kind: "grid", paper: "#eff6f0", line: "rgba(80,150,205,.6)", pitch: 5, size: 125, inner: 18, outer: 6, holes: "ring" },
+  schoolR: { name: "Школьная, линейка", kind: "ruled", paper: "#fbfdfc", line: "rgba(55,165,180,.5)", red: "#d9805f", pitch: 8, size: 100, inner: 6, outer: 16, holes: "none" },
+  ringR: { name: "Кольца, линейка", kind: "ruled", paper: "#eff6f0", line: "rgba(80,150,205,.6)", pitch: 8, size: 100, inner: 18, outer: 6, holes: "ring" },
+  blank: { name: "Чистый лист", kind: "blank", paper: "#fdfcf8", line: "", pitch: 7, size: 100, inner: 14, outer: 8, holes: "none" }
+};
+const FONTS = ["Marck Script", "Bad Script", "Caveat", "Caveat Brush", "Neucha", "Pangolin", "Underdog", "Amatic SC", "Pacifico", "Pattaya"];
+
+const S = {
+  font: "Marck Script", ink: "#1b3a8f", sheet: "ring", fmt: "A5", cw: 150, ch: 200,
+  size: 125, jit: 55, slant: 6, pitch: 5, press: 0, indent: true, perChar: true, shade: true,
+  mirror: true, drawHoles: true, inner: 18, outer: 6, top: 10, bottom: 8, holeList: [], holesCustom: false
+};
+let seed = 12345, timer = null, busy = false, again = false, sel = -1, drag = false;
+
+const dims = () => S.fmt === "custom" ? [clamp(S.cw || 150, 50, 600), clamp(S.ch || 200, 50, 600)] : FORMATS[S.fmt];
+
+function presetHoles(t, H) {
+  if (t === "spiral") {
+    const n = Math.max(2, Math.floor((H - 24) / 7) + 1), sp = (H - 24) / (n - 1);
+    return Array.from({ length: n }, (_, i) => ({ x: 5, y: +(12 + i * sp).toFixed(1), d: 3.2 }));
+  }
+  if (t === "ring") return [0.15, 0.36, 0.66, 0.88].map(f => ({ x: 8, y: +(H * f).toFixed(1), d: 7 }));
+  return [];
+}
+function applySheet(key) {
+  const P = SHEETS[key];
+  Object.assign(S, { sheet: key, pitch: P.pitch, size: P.size, inner: P.inner, outer: P.outer, holesCustom: false });
+  S.holeList = presetHoles(P.holes, dims()[1]);
+  sel = -1;
+}
+
+// ---------- фон листа (общий для листов, миниатюр и редактора) ----------
+function drawBG(x, W, H, K, c, right) {
+  const P = c.sheet, p = c.pitch * K, top = c.top * K;
+  x.fillStyle = P.paper; x.fillRect(0, 0, W, H);
+  const textL = (right ? c.outer : c.inner) * K, textR = W - (right ? c.inner : c.outer) * K;
+  if (P.kind !== "blank") {
+    x.strokeStyle = P.line; x.lineWidth = Math.max(1, 0.13 * K); x.beginPath();
+    for (let y = top - Math.floor(top / p) * p; y <= H; y += p) {
+      if (P.kind === "ruled" && y < top + p / 2) continue;
+      x.moveTo(0, y); x.lineTo(W, y);
+    }
+    if (P.kind === "grid") {
+      const gx0 = P.red && right ? textL : 0, gx1 = P.red && !right ? textR : W;
+      for (let j = Math.ceil((gx0 - textL) / p); j <= Math.floor((gx1 - textL) / p); j++) {
+        const xx = textL + j * p; x.moveTo(xx, 0); x.lineTo(xx, H);
+      }
+    }
+    x.stroke();
+  }
+  if (P.red) {
+    const xx = right ? textL : textR;
+    x.strokeStyle = P.red; x.lineWidth = Math.max(1, 0.18 * K);
+    x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, H); x.stroke();
+  }
+  if (c.shade) {
+    const g = x.createLinearGradient(right ? W : 0, 0, right ? W - 14 * K : 14 * K, 0);
+    g.addColorStop(0, "rgba(0,0,0,.09)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  if (c.drawHoles) c.holes.forEach(h => {
+    const cx = right ? W - h.x * K : h.x * K;
+    x.beginPath(); x.arc(cx, h.y * K, h.d / 2 * K, 0, Math.PI * 2);
+    x.fillStyle = "#e4e8ee"; x.fill();
+    x.strokeStyle = "rgba(40,45,55,.55)"; x.lineWidth = Math.max(1, 0.2 * K); x.stroke();
+  });
+  return { textL, textR };
+}
+const cfg = () => ({ sheet: SHEETS[S.sheet], pitch: S.pitch, inner: S.inner, outer: S.outer, top: S.top, holes: S.holeList, drawHoles: S.drawHoles, shade: S.shade });
+
+// ---------- интерфейс ----------
+function syncUI() {
+  $$("[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    if (el.type === "checkbox") el.checked = S[k]; else el.value = S[k];
+  });
+  $$(".sw").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ink === S.ink.toLowerCase())));
+  $$(".sheetbtn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sheet === S.sheet)));
+  $$("[data-out]").forEach(o => { o.textContent = S[o.dataset.out]; });
+  $$(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.font === S.font)));
+  $("#custom").hidden = S.fmt !== "custom";
+}
+function schedule() { clearTimeout(timer); timer = setTimeout(render, 150); }
+
+Object.keys(FORMATS).forEach(k => $("#fmt").add(new Option(FORMATS[k][2], k)));
+$$(".sw").forEach(b => b.addEventListener("click", () => { S.ink = b.dataset.ink; syncUI(); schedule(); }));
+$$("input[data-k],select[data-k]").forEach(el => el.addEventListener("input", () => {
+  const k = el.dataset.k;
+  const v = el.type === "checkbox" ? el.checked : (el.type === "color" || el.tagName === "SELECT") ? el.value : parseFloat(el.value);
+  if (typeof v === "number" && isNaN(v)) return;
+  S[k] = v;
+  if (["fmt", "cw", "ch"].includes(k) && !S.holesCustom) S.holeList = presetHoles(SHEETS[S.sheet].holes, dims()[1]);
+  syncUI(); syncHoles(); schedule();
+}));
+$("#reroll").addEventListener("click", () => { seed = Math.floor(Math.random() * 1e9); render(); });
+
+// виды листов с миниатюрами
+Object.keys(SHEETS).forEach(key => {
+  const P = SHEETS[key], b = document.createElement("button");
+  b.type = "button"; b.className = "sheetbtn"; b.dataset.sheet = key;
+  const c = document.createElement("canvas"), K = 0.8, W = Math.round(148 * K), H = Math.round(210 * K);
+  c.width = W; c.height = H;
+  drawBG(c.getContext("2d"), W, H, K, { sheet: P, pitch: P.pitch, inner: P.inner, outer: P.outer, top: 10, holes: presetHoles(P.holes, 210), drawHoles: true, shade: true }, false);
+  const t = document.createElement("span"); t.textContent = P.name;
+  b.append(c, t);
+  b.addEventListener("click", () => { applySheet(key); syncUI(); syncHoles(); schedule(); });
+  $("#sheetsel").appendChild(b);
+});
+
+// ---------- редактор отверстий ----------
+const ed = $("#hedit");
+function drawEditor() {
+  const [W, H] = dims(), K = 3;
+  ed.width = Math.round(W * K); ed.height = Math.round(H * K);
+  const x = ed.getContext("2d");
+  drawBG(x, ed.width, ed.height, K, Object.assign(cfg(), { holes: [], drawHoles: false }), false);
+  S.holeList.forEach((h, i) => {
+    x.beginPath(); x.arc(h.x * K, h.y * K, h.d / 2 * K, 0, Math.PI * 2);
+    x.fillStyle = "#e4e8ee"; x.fill();
+    x.strokeStyle = i === sel ? "#e8b65a" : "rgba(40,45,55,.6)"; x.lineWidth = i === sel ? 4 : 1.5; x.stroke();
+  });
+}
+function syncHoles() {
+  const has = sel >= 0 && S.holeList[sel];
+  $("#hd").disabled = !has;
+  if (has) { $("#hd").value = S.holeList[sel].d; $("#hdv").textContent = S.holeList[sel].d; } else $("#hdv").textContent = "—";
+  $("#hinfo").textContent = "Отверстий: " + S.holeList.length + (has ? ". Выбрано: " + (sel + 1) : ". Нажми на отверстие, чтобы выбрать.");
+  drawEditor();
+}
+function ePos(e) {
+  const r = ed.getBoundingClientRect(), [W, H] = dims();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+}
+ed.addEventListener("pointerdown", e => {
+  const p = ePos(e);
+  let best = -1, bd = 1e9;
+  S.holeList.forEach((h, i) => { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0 && bd <= Math.max(5, S.holeList[best].d / 2 + 3)) { sel = best; drag = true; ed.setPointerCapture(e.pointerId); } else sel = -1;
+  syncHoles();
+});
+ed.addEventListener("pointermove", e => {
+  if (!drag || sel < 0) return;
+  const p = ePos(e), [W, H] = dims(), h = S.holeList[sel];
+  h.x = clamp(Math.round(p.x * 2) / 2, 0, W / 2); h.y = clamp(Math.round(p.y * 2) / 2, 0, H);
+  S.holesCustom = true; drawEditor(); schedule();
+});
+["pointerup", "pointercancel"].forEach(t => ed.addEventListener(t, () => { drag = false; }));
+$("#hd").addEventListener("input", () => {
+  if (sel < 0) return;
+  S.holeList[sel].d = +$("#hd").value; S.holesCustom = true; syncHoles(); schedule();
+});
+function hAct(fn) { fn(); S.holesCustom = true; syncHoles(); schedule(); }
+$("#hadd").addEventListener("click", () => hAct(() => {
+  const L = S.holeList, [, H] = dims();
+  L.push({ x: L.length ? L[0].x : 8, y: H / 2, d: L.length ? L[L.length - 1].d : 6 }); sel = L.length - 1;
+}));
+$("#hdel").addEventListener("click", () => { if (sel >= 0) hAct(() => { S.holeList.splice(sel, 1); sel = -1; }); });
+$("#hsame").addEventListener("click", () => { if (sel >= 0) hAct(() => { const d = S.holeList[sel].d; S.holeList.forEach(h => { h.d = d; }); }); });
+$("#hx").addEventListener("click", () => { if (S.holeList.length) hAct(() => { const x0 = S.holeList[sel >= 0 ? sel : 0].x; S.holeList.forEach(h => { h.x = x0; }); }); });
+$("#heven").addEventListener("click", () => {
+  if (S.holeList.length < 3) return;
+  hAct(() => {
+    const L = S.holeList, cur = L[sel], s = L.slice().sort((a, b) => a.y - b.y);
+    const y0 = s[0].y, y1 = s[s.length - 1].y;
+    s.forEach((h, i) => { h.y = +(y0 + (y1 - y0) * i / (s.length - 1)).toFixed(1); });
+    sel = cur ? L.indexOf(cur) : -1;
+  });
+});
+$("#hreset").addEventListener("click", () => { S.holesCustom = false; S.holeList = presetHoles(SHEETS[S.sheet].holes, dims()[1]); sel = -1; syncHoles(); schedule(); });
+
+// ---------- шрифты ----------
+function setStatus(t) { $("#status").textContent = t; }
+function addChip(name, label) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip alt"; b.dataset.font = name;
+  b.innerHTML = '<span class="s"></span><small></small>';
+  b.firstChild.style.fontFamily = '"' + name + '"';
+  b.firstChild.textContent = "Привет, это мой почерк";
+  b.lastChild.textContent = label || name;
+  b.addEventListener("click", () => { S.font = name; syncUI(); schedule(); });
+  $("#fonts").appendChild(b);
+}
+async function initFonts() {
+  FONTS.forEach(f => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=" + f.replace(/ /g, "+") + "&display=swap";
+    document.head.appendChild(l);
+  });
+  await new Promise(r => setTimeout(r, 600));
+  const t = document.createElement("canvas").getContext("2d"), sample = "Жыщюя", ok = [];
+  for (const f of FONTS) {
+    try { await document.fonts.load('32px "' + f + '"', sample); } catch (e) {}
+    t.font = '32px "' + f + '", serif'; const a = t.measureText(sample).width;
+    t.font = '32px "' + f + '", monospace'; const b = t.measureText(sample).width;
+    if (Math.abs(a - b) < 0.5) ok.push(f);
+  }
+  if (!ok.length) { setStatus("Шрифты не загрузились. Проверь интернет и обнови страницу."); FONTS.forEach(f => addChip(f)); }
+  else ok.forEach(f => addChip(f));
+  if (ok.length && !ok.includes(S.font)) S.font = ok[0];
+  syncUI();
+}
+$("#ttf").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const name = "Свой: " + file.name.replace(/\.[^.]+$/, "");
+    const face = new FontFace(name, await file.arrayBuffer());
+    await face.load(); document.fonts.add(face);
+    addChip(name, "свой файл"); S.font = name; syncUI(); schedule();
+  } catch (err) { setStatus("Не получилось загрузить шрифт. Подойдут .ttf, .otf, .woff."); }
+  e.target.value = "";
+});
+
+// ---------- распознавание текста ----------
+$("#photo").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  setStatus("Запускаю распознавание…");
+  try {
+    const worker = await Tesseract.createWorker("rus+eng", 1, {
+      logger: m => { if (m.status === "recognizing text") setStatus("Распознаю: " + Math.round(m.progress * 100) + "%"); }
+    });
+    const { data } = await worker.recognize(file);
+    await worker.terminate();
+    let t = data.text.trim();
+    if ($("#join").checked) t = t.replace(/-\n(?=\S)/g, "").replace(/([^\n])\n(?!\n)/g, "$1 ");
+    $("#text").value = t;
+    setStatus("Готово. Проверь текст и поправь ошибки, если они есть.");
+    schedule();
+  } catch (err) { setStatus("Не удалось распознать. Нужен интернет: при первом запуске скачиваются данные русского языка."); }
+  e.target.value = "";
+});
+
+// ---------- почерк по фото: цвет ручки и наклон ----------
+async function analyzeSample(file) {
+  const bmp = await createImageBitmap(file);
+  const sc = Math.min(1, 700 / bmp.width), w = Math.round(bmp.width * sc), h = Math.round(bmp.height * sc);
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(bmp, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data, n = w * h;
+  const g = new Float32Array(n), hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) { g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; hist[g[i] | 0]++; }
+  let cum = 0, low = 0;
+  for (; low < 256; low++) { cum += hist[low]; if (cum >= n * 0.06) break; }
+  let r = 0, gr = 0, b = 0, cnt = 0;
+  for (let i = 0; i < n; i++) if (g[i] <= low) { r += d[i * 4]; gr += d[i * 4 + 1]; b += d[i * 4 + 2]; cnt++; }
+  if (!cnt) throw new Error("empty");
+  const hex = "#" + [r, gr, b].map(v => Math.round(v / cnt).toString(16).padStart(2, "0")).join("");
+  let sum = 0, ws = 0;
+  for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
+    const i = yy * w + xx;
+    if (Math.min(g[i], g[i - 1], g[i + 1], g[i - w], g[i + w]) > low + 15) continue;
+    const gx = g[i + 1] - g[i - 1], gy = g[i + w] - g[i - w], mag = Math.hypot(gx, gy);
+    if (mag < 50) continue;
+    let a = Math.atan2(gy, gx) * 180 / Math.PI;
+    if (a > 90) a -= 180; if (a <= -90) a += 180;
+    if (Math.abs(a) > 40) continue;
+    sum += a * mag; ws += mag;
+  }
+  return { hex, slant: ws ? clamp(Math.round(sum / ws), -10, 25) : S.slant };
+}
+$("#sample").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("#sinfo").textContent = "Смотрю на почерк…";
+  try {
+    const { hex, slant } = await analyzeSample(file);
+    S.ink = hex; S.slant = slant; syncUI(); schedule();
+    $("#sinfo").innerHTML = 'Применено: цвет ручки <i style="background:' + hex + '"></i> и наклон ' + slant + "°.";
+  } catch (err) { $("#sinfo").textContent = "Не удалось разобрать фото. Нужны тёмные строки на светлой бумаге, при хорошем свете."; }
+  e.target.value = "";
+});
+$("#sreset").addEventListener("click", () => { S.ink = "#1b3a8f"; S.slant = 6; syncUI(); schedule(); $("#sinfo").textContent = ""; });
+
+// ---------- письмо «от руки» ----------
+function rng(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function layout(text, textW, K) {
+  const m = document.createElement("canvas").getContext("2d");
+  m.font = (S.pitch * K * S.size / 100) + 'px "' + S.font + '"';
+  const ind = S.indent ? 8 * K : 0, out = [], maxW = textW * 0.97;
+  text.replace(/\r/g, "").split("\n").forEach(par => {
+    const words = par.split(/\s+/).filter(Boolean);
+    if (!words.length) { out.push({ w: [], ind: 0 }); return; }
+    let cur = [], first = true;
+    words.forEach(w => {
+      const lim = maxW - (first ? ind : 0);
+      if (cur.length && m.measureText(cur.concat(w).join(" ")).width > lim) { out.push({ w: cur, ind: first ? ind : 0 }); cur = [w]; first = false; }
+      else cur.push(w);
+    });
+    out.push({ w: cur, ind: first ? ind : 0 });
+  });
+  return out;
+}
+function drawPage(lines, i, W, H, K, perPage, rand) {
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const right = S.mirror && i % 2 === 1;
+  const { textL } = drawBG(x, W, H, K, cfg(), right);
+  const p = S.pitch * K, top = S.top * K, fs = p * S.size / 100, jit = S.jit / 100;
+  const tan = Math.tan(S.slant * Math.PI / 180);
+  const n = parseInt(S.ink.slice(1), 16), rgb = [n >> 16 & 255, n >> 8 & 255, n & 255];
+  x.textBaseline = "alphabetic"; x.lineJoin = "round";
+
+  lines.forEach((ln, li) => {
+    const slope = (rand() - 0.5) * jit * 0.02, phase = rand() * 6.28, wob = jit * p * 0.035;
+    const lineScale = 1 + (rand() - 0.5) * jit * 0.06;
+    const base0 = top + (li + 1) * p - p * 0.2;
+    let px = textL + 0.5 * K + ln.ind + (rand() - 0.5) * jit * 1.5 * K;
+    ln.w.forEach(w => {
+      const fsz = fs * lineScale * (1 + (rand() - 0.5) * jit * 0.08);
+      x.font = fsz + 'px "' + S.font + '"';
+      const al = (1 - rand() * jit * 0.22).toFixed(2);
+      const col = "rgba(" + rgb.map(v => clamp(Math.round(v + (rand() - 0.5) * jit * 34), 0, 255)).join(",") + "," + al + ")";
+      x.fillStyle = col; x.strokeStyle = col;
+      const wy = base0 + slope * (px - textL) + Math.sin((px - textL) / (K * 18) + phase) * wob;
+      const ww = x.measureText(w).width, sp = x.measureText(" ").width;
+      if (S.perChar) {
+        const ch = [...w], pre = ch.map((_, k) => x.measureText(ch.slice(0, k).join("")).width);
+        let wyc = 0;
+        ch.forEach((chr, k) => {
+          wyc = wyc * 0.8 + (rand() - 0.5) * jit * p * 0.05;
+          x.font = fsz * (1 + (rand() - 0.5) * jit * 0.1) + 'px "' + S.font + '"';
+          x.save();
+          x.translate(px + pre[k] + (rand() - 0.5) * jit * fs * 0.04, wy + wyc);
+          x.rotate((rand() - 0.5) * jit * 0.08);
+          x.transform(1, 0, -tan, 1, 0, 0);
+          x.fillText(chr, 0, 0);
+          if (S.press > 0) { x.lineWidth = S.press * fsz * 0.004 * (0.7 + rand() * 0.6); x.strokeText(chr, 0, 0); }
+          x.restore();
+        });
+      } else {
+        x.save();
+        x.translate(px, wy);
+        x.rotate((rand() - 0.5) * jit * 0.05);
+        x.transform(1, 0, -tan, 1, 0, 0);
+        x.fillText(w, 0, 0);
+        if (S.press > 0) { x.lineWidth = S.press * fsz * 0.004; x.strokeText(w, 0, 0); }
+        x.restore();
+      }
+      px += ww + sp * (0.8 + rand() * (0.25 + jit * 0.5));
+    });
+  });
+  return c;
+}
+async function render() {
+  if (busy) { again = true; return; }
+  busy = true;
+  try {
+    try { await document.fonts.load('40px "' + S.font + '"', "Аб"); } catch (e) {}
+    const [wm, hm] = dims(), K = Math.min(10, 2400 / Math.max(wm, hm));
+    const W = Math.round(wm * K), H = Math.round(hm * K), p = S.pitch * K;
+    const perPage = Math.max(1, Math.floor((H - (S.top + S.bottom) * K) / p));
+    const lines = layout($("#text").value, W - (S.inner + S.outer + 1) * K, K);
+    const pages = [];
+    for (let k = 0; k < Math.max(1, lines.length); k += perPage) pages.push(lines.slice(k, k + perPage));
+    const rand = rng(seed), box = $("#pages");
+    box.innerHTML = "";
+    pages.forEach((ls, i) => {
+      const fig = document.createElement("figure");
+      fig.appendChild(drawPage(ls, i, W, H, K, perPage, rand));
+      const cap = document.createElement("figcaption");
+      cap.textContent = "Лист " + (i + 1) + " из " + pages.length;
+      fig.appendChild(cap); box.appendChild(fig);
+    });
+  } finally {
+    busy = false;
+    if (again) { again = false; render(); }
+  }
+}
+$("#text").addEventListener("input", schedule);
+
+// ---------- экспорт ----------
+const canvases = () => $$("#pages canvas");
+$("#pdf").addEventListener("click", () => {
+  const cs = canvases(); if (!cs.length) return;
+  if (!window.jspdf) { setStatus("Не загрузилась библиотека PDF. Проверь интернет."); return; }
+  const [wm, hm] = dims();
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: [wm, hm], orientation: wm > hm ? "landscape" : "portrait" });
+  cs.forEach((c, i) => {
+    if (i) doc.addPage([wm, hm], wm > hm ? "landscape" : "portrait");
+    doc.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, wm, hm);
+  });
+  doc.save("KalbasovChat.pdf");
+});
+$("#png").addEventListener("click", () => {
+  canvases().forEach((c, i) => setTimeout(() => {
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png"); a.download = "KalbasovChat-" + (i + 1) + ".png"; a.click();
+  }, i * 400));
+});
+$("#print").addEventListener("click", () => {
+  const [wm, hm] = dims();
+  let st = document.getElementById("pg");
+  if (!st) { st = document.createElement("style"); st.id = "pg"; document.head.appendChild(st); }
+  st.textContent = "@page{size:" + wm + "mm " + hm + "mm;margin:0}";
+  window.print();
+});
+
+applySheet("ring");
+syncUI(); syncHoles();
+initFonts().then(render);
+</script>
+</body>
+</html>
