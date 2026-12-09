@@ -567,12 +567,15 @@ $("#pdf").addEventListener("click", () => {
     if (i) doc.addPage([wm, hm], wm > hm ? "landscape" : "portrait");
     doc.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, wm, hm);
   });
-  doc.save("KalbasovChat.pdf");
+  if (window.AndroidBridge) window.AndroidBridge.saveFile("KalbasovChat.pdf", "application/pdf", doc.output("datauristring").split(",")[1]);
+  else doc.save("KalbasovChat.pdf");
 });
 $("#png").addEventListener("click", () => {
   canvases().forEach((c, i) => setTimeout(() => {
+    const url = c.toDataURL("image/png"), name = "KalbasovChat-" + (i + 1) + ".png";
+    if (window.AndroidBridge) { window.AndroidBridge.saveFile(name, "image/png", url.split(",")[1]); return; }
     const a = document.createElement("a");
-    a.href = c.toDataURL("image/png"); a.download = "KalbasovChat-" + (i + 1) + ".png"; a.click();
+    a.href = url; a.download = name; a.click();
   }, i * 400));
 });
 $("#print").addEventListener("click", () => {
@@ -583,6 +586,7 @@ $("#print").addEventListener("click", () => {
   window.print();
 });
 
+if (window.AndroidBridge) $("#print").style.display = "none";
 applySheet("ring");
 syncUI(); syncHoles();
 initFonts().then(render);
